@@ -1,0 +1,5 @@
+interface:
+  display_name: "Neon Build"
+  short_description: "Execute a plan with Gemini 4 Neon as the coder"
+policy:
+  allow_implicit_invocation: false

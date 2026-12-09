@@ -4,6 +4,7 @@ My Claude Code skills, one folder per skill.
 
 | Skill | What it does | Install |
 | --- | --- | --- |
+| [neon-build](neon-build/) | Your agent runs an approved plan and Gemini 4 Neon writes the code through the `agy` CLI, one task per commit, with your tests run before every commit. Full guide and the Claude Code and Codex plugin installs in [its own repo](https://github.com/cathrynlavery/neon-build). | `npx skills add cathrynlavery/skills --skill neon-build -a claude-code -g` |
 | [session-handoff](session-handoff/) | Keeps a `HANDOFF.md` in the project root so each new session starts with full context and you never need `claude --resume`. | `npx skills add cathrynlavery/skills --skill session-handoff -a claude-code -g` |
 | [tailscale-superpowers](tailscale-superpowers/) | Everyday Tailscale jobs for the agents on your Macs, like safe hotel wifi, printing at home from anywhere, getting files a friend shares, letting a contractor into one Mac, or checking who can reach your Macs, with clear rules on what the agent may do without asking. Full guide in [its own repo](https://github.com/cathrynlavery/tailscale-superpowers). | `npx skills add cathrynlavery/skills --skill tailscale-superpowers -a claude-code -g` |
 

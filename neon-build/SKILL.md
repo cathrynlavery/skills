@@ -135,9 +135,10 @@ both. Writes under `.git` (run state, commits) may need approval too.
    the task names none). Red: back to step 3 with the output, as a failed
    round. Commit only on green.
 5. **Commit.** Re-run the scope check, `git add` the task's paths by name, and
-   commit `<type>: <imperative summary>` with a body: what changed, why, the
-   gate evidence and `Neon level: r1 high, r2 xhigh`. That line is the only
-   mention of a model: no co-author or "generated with" lines.
+   commit `<type>: <imperative summary>` with a body: what changed, why and
+   the gate evidence. Never name a model or agent in a commit: no Neon level,
+   co-author, session or "generated with" lines (Cat's no-attribution rule).
+   Levels go in `tasks.md` (step 7).
 6. **Ledger.** Append the public surface this task created to `interfaces.md`
    from the committed source (signatures, types, routes, config keys, paths),
    tagged with task id and commit; or "no public interface changes".
@@ -151,7 +152,7 @@ both. Writes under `.git` (run state, commits) may need approval too.
    anything, then `git push -u origin <branch>` (never forced).
 3. Open one PR against the plan's target: `gh pr create --base <target>`,
    `glab mr create --target-branch <target>`, or `<repo>/compare/<target>...<branch>`.
-   Body: context, a table of task, commit and Neon levels, test evidence, out
+   Body: context, a table of task and commit, test evidence, out
    of scope, follow-ups.
 4. Stay with the PR: each review finding becomes a correction round through
    the same loop, until it merges or the user takes it over. A committed task

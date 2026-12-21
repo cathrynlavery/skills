@@ -45,6 +45,15 @@ When one part needs a file you don't own, build every part that doesn't, and
 list the blocked part with the exact edits it needs. Stop entirely only if
 nothing in the task can be built.
 
+## DIFF BUDGET
+
+Give one in round 1, above all for concurrency or main-thread fixes: keep public
+signatures (no new `async`), no caller files except tests, a net-line cap per
+file, and the one mechanism to use (e.g. "one private serial queue"). Without
+it Neon overbuilds: 3 of 4 Helm iOS hang fixes were thrown away and redone
+(LRN-20261220-MBPA9D4E2C7F31B). For review follow-ups, list the behaviours that
+must not change.
+
 ## CONVENTIONS TO MATCH
 
 Point at one or two sibling files: "Match the style of `pkg/bar.py` and

@@ -28,7 +28,7 @@ import time
 
 LEVELS = ("low", "medium", "high", "xhigh")
 NEON_ID = re.compile(rb"gemini-4-neon-(xhigh|high|medium|low)\b")
-LABEL = re.compile(r'label="Gemini 4 Neon \((XHigh|High|Medium|Low)\)"')
+LABEL = re.compile(r'label="Gemini (?:4 )?Neon \((XHigh|High|Medium|Low)\)"')
 CONVERSATIONS = Path.home() / ".gemini" / "antigravity-cli" / "conversations"
 
 
@@ -132,9 +132,10 @@ def main() -> int:
     if not isinstance(out, dict):
         out = {"status": "UNPARSED", "response": r.stdout, "error": r.stderr[-2000:]}
     conv = out.get("conversation_id") or a.conversation or ""
-    served, source = served_levels(CONVERSATIONS / f"{conv}.db", after_idx), "db"
+    # Since agy 1.5.31 the db rows also hold the whole model menu, so the log's label goes first.
+    served, source = log_levels(log_file), "log"
     if not served:
-        served, source = log_levels(log_file), "log"
+        served, source = served_levels(CONVERSATIONS / f"{conv}.db", after_idx), "db"
     if not served:
         source = "none"
     head_after = git(workdir, "rev-parse", "HEAD")

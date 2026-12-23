@@ -49,19 +49,20 @@ real-task numbers come from [walkthrough.md](walkthrough.md).
 
 ## Readback
 
-`served=` in the `NEON-RUN` line comes from two places, tried in order:
+`served=` in the `NEON-RUN` line comes from two places. The log goes first: since
+agy 1.5.31 the db rows also hold the whole model menu (checked 2026-12-23).
 
-1. `db`: the generation metadata agy writes for the round, in
+- `db`: the generation metadata agy writes for the round, in
    `~/.gemini/antigravity-cli/conversations/<conversation_id>.db`, table
    `gen_metadata`, rows newer than the round's start. This is agy's private
    format and may change in any release.
-2. `log`: the `label="Gemini 4 Neon (<Level>)"` line in the round's `--log-file`.
+- `log`: the `label="Gemini Neon (<Level>)"` line (older agy: `Gemini 4 Neon`) in the round's `--log-file`.
 
 `served_from=` says which one answered. When neither does, `neon_run.py` exits 6
 with `served=unknown`. To recover:
 
 ```bash
-grep -o 'label="Gemini 4 Neon ([A-Za-z]*)"' <log path from the NEON-RUN line>
+grep -oE 'label="Gemini (4 )?Neon \([A-Za-z]+\)"' <log path from the NEON-RUN line>
 sqlite3 ~/.gemini/antigravity-cli/conversations/<id>.db .tables
 ```
 

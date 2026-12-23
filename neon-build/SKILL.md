@@ -1,7 +1,6 @@
 ---
 name: neon-build
 description: "Execute an approved plan with Gemini 4 Neon (through the agy CLI) as the coder: one task per commit, tests before every commit, one PR."
-disable-model-invocation: true
 license: MIT
 metadata:
   version: "2.0.0"

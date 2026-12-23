@@ -68,7 +68,7 @@ class ServedLevelTests(unittest.TestCase):
 
     def test_log_label_fallback(self) -> None:
         log = Path(self.tmp.name) / "a.log"
-        log.write_text('x label="Gemini 4 Neon (XHigh)"\ny label="Gemini 4 Neon (XHigh)"\n')
+        log.write_text('x label="Gemini 4 Neon (XHigh)"\ny label="Gemini Neon (XHigh)"\n')
         self.assertEqual(neon_run.log_levels(log), {"xhigh"})
 
 
@@ -152,6 +152,13 @@ class MainTests(unittest.TestCase):
         code, out = self.run_main(label="High")
         self.assertEqual(code, 0)
         self.assertIn("served=high served_from=log", out)
+
+    def test_model_menu_in_db_does_not_hide_the_served_level(self) -> None:
+        make_db(self.conv_dir / "conv-1.db", [b"gemini-4-neon-high gemini-4-neon-xhigh gemini-4-neon-low"])
+        code, out = self.run_main(label="High")
+        self.assertEqual(code, 0, out)
+        self.assertIn("served=high served_from=log", out)
+        self.assertEqual(self.run_main(label="Low")[0], 3)
 
     def test_resume_reads_only_rows_from_this_round(self) -> None:
         make_db(self.conv_dir / "conv-1.db", [b"gemini-4-neon-low"])

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print a verified Tailscale HTTPS link for something running on this computer.
 
-    tailnet-url <local-port> [path]
+    tailnet-url <local-port> [path] [health-path]
 
 Checks the app answers on 127.0.0.1:<port>, shares it with your tailnet through Tailscale Serve (reusing an
 existing mapping when there is one), checks the tailnet link loads, and prints it. Give people that link, never
@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 MAC_CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
@@ -35,27 +36,69 @@ def tailscale(*args):
     return result.stdout
 
 
-def check(url):
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        return None
+
+
+def probe(url):
     try:
-        with urllib.request.urlopen(url, timeout=8) as response:
-            return response.status
+        with urllib.request.build_opener(NoRedirect).open(url, timeout=8) as response:
+            return response.status, response.headers.get("Location")
     except urllib.error.HTTPError as error:
-        return error.code
+        return error.code, error.headers.get("Location")
+
+
+def check(url):
+    return probe(url)[0]
+
+
+def origin_key(parts):
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    host = parts.hostname
+    if parts.scheme == "http" and host in ("127.0.0.1", "localhost", "::1"):
+        host = "loopback"
+    return parts.scheme, host, port
+
+
+def same_origin_destination(url):
+    origin = urllib.parse.urlsplit(url)
+    seen = set()
+    for _ in range(5):
+        if url in seen:
+            raise RuntimeError(f"redirect loop at {url}")
+        seen.add(url)
+        code, location = probe(url)
+        if 200 <= code < 300:
+            return url
+        if 300 <= code < 400 and location:
+            next_url = urllib.parse.urljoin(url, location)
+            target = urllib.parse.urlsplit(next_url)
+            if origin_key(target) != origin_key(origin):
+                return None
+            url = next_url
+            continue
+        raise RuntimeError(f"HTTP {code} at {url}")
+    raise RuntimeError(f"too many redirects at {url}")
 
 
 def main():
-    if len(sys.argv) not in (2, 3):
-        raise ValueError("usage: tailnet-url <local-port> [path]")
+    if len(sys.argv) not in (2, 3, 4):
+        raise ValueError("usage: tailnet-url <local-port> [path] [health-path]")
     port = int(sys.argv[1])
     if not 1 <= port <= 65535:
         raise ValueError("port must be between 1 and 65535")
-    path = sys.argv[2] if len(sys.argv) == 3 else "/"
+    path = sys.argv[2] if len(sys.argv) >= 3 else "/"
     if not path.startswith("/") or path.startswith("//"):
         raise ValueError("path must start with one /")
+    health_path = sys.argv[3] if len(sys.argv) == 4 else "/api/health"
+    if not health_path.startswith("/") or health_path.startswith("//"):
+        raise ValueError("health-path must start with one /")
 
     local = f"http://127.0.0.1:{port}{path}"
-    if not 200 <= check(local) < 400:
-        raise RuntimeError(f"nothing is loading on local port {port}{path}")
+    local_destination = same_origin_destination(local)
+    if local_destination is None and not 200 <= check(f"http://127.0.0.1:{port}{health_path}") < 300:
+        raise RuntimeError(f"local health path {health_path} must return 2xx without redirecting; pass a health-path")
 
     status = json.loads(tailscale("status", "--json"))
     dns = status["Self"]["DNSName"].rstrip(".")
@@ -77,8 +120,17 @@ def main():
 
     suffix = "" if external == 443 else f":{external}"
     url = f"https://{dns}{suffix}{path}"
-    if not 200 <= check(url) < 400:
-        raise RuntimeError(f"Tailscale link did not load: {url}")
+    served_destination = same_origin_destination(url)
+    if served_destination is None and local_destination is not None:
+        if not 200 <= check(f"http://127.0.0.1:{port}{health_path}") < 300:
+            raise RuntimeError(f"local health path {health_path} must return 2xx without redirecting; pass a health-path")
+    health_url = f"https://{dns}{suffix}{health_path}"
+    if served_destination is None or local_destination is None:
+        healthy = 200 <= check(health_url) < 300
+    else:
+        healthy = True  # the served destination returned 2xx without another redirect
+    if not healthy:
+        raise RuntimeError(f"Tailscale health path did not load without redirecting: {health_url}")
     print(url)
 
 

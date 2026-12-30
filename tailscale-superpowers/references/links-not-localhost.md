@@ -23,18 +23,21 @@ A few words first:
 
 ## 1. The script
 
-Run it with the app's port, and optionally a path:
+Run it with the app's port, and optionally a path and health path:
 
 ```sh
 scripts/tailnet-url 3000
 scripts/tailnet-url 3000 /dashboard
+scripts/tailnet-url 3000 / /ready
 ```
 
-It checks the app answers on `127.0.0.1:3000`, shares it with Serve (or reuses the mapping if it's already shared), checks the tailnet link loads, and prints it:
+It checks the app answers on `127.0.0.1:3000` without following redirects, shares it with Serve (or reuses the mapping if it's already shared), checks a non-redirecting path through the tailnet link, and prints the requested link:
 
 ```text
 https://laptop.your-tailnet.ts.net:3000/dashboard
 ```
+
+When the requested path redirects within the same app, the script verifies the destination returns 2xx. For redirects to another host, it verifies `/api/health` locally and through Serve. If the app uses another health endpoint, pass it as the third argument. The health path must return 2xx without redirecting.
 
 If port 3000 on the tailnet side is already taken by something else, it picks a free port between 18000 and 18999 instead, so it never touches what's already shared.
 

@@ -67,6 +67,9 @@ The neighbouring tasks and files this one must not touch.
 
 - Code implements the plan excerpt.
 - Tests per the plan that assert real behaviour.
+- Skip a test only for a step the OS or simulator owns. If our app's UI is
+  missing, wrong or in the wrong place, the test fails; name every skip in
+  your reply.
 - Only the files under FILES YOU MAY TOUCH changed.
 - Finish by running `<exact gate command>` and paste its last lines in your reply.
 

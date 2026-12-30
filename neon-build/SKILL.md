@@ -90,7 +90,10 @@ both. Writes under `.git` (run state, commits) may need approval too.
 5. New run: `git status --porcelain` must be empty (dirty: work in a separate
    worktree, or ask). Create or check out the plan's branch, never the default
    branch. Create `RUN_DIR="$STATE_DIR/runs/<run-id>"` and write the id to
-   `current`:
+   `current`. In a linked worktree, `git worktree lock --reason neon-build`
+   it now and unlock it after Step 2.5: the worktree sweep deletes a clean,
+   merged worktree and its git folder, run state included
+   (LRN-20261229-SWEEPTAKESBUILDNOTES):
 
    ```text
    $STATE_DIR/
@@ -128,6 +131,10 @@ both. Writes under `.git` (run state, commits) may need approval too.
      problem, risky logic without a test, a slow path, code the task did not
      need. Back each finding with a concrete failing case.
    - Open the tests Neon says it wrote; confirm they exist and assert behaviour.
+     Read the skipped count, not only `TEST SUCCEEDED`. A skip is allowed only
+     for an OS or simulator step; a skip for our app's missing or misplaced
+     UI is a hidden failure: open the screenshot at the skip and send it back
+     (LRN-20261229-UITESTSKIPHIDBUG).
    - Findings go in `briefs/<task>-r<n>.md` with evidence, run with
      `--conversation <id>` at the level the escalation rule gives.
 4. **Gate.** Run the task's test command yourself (the plan's full gate when
